@@ -179,7 +179,7 @@ void prompt_insert(unsigned char c) {
     uint16_t i;
     uint16_t repaint_length;
 
-    if(c < 0x20 || c > 0x7D) return;
+    if(c < PROMPT_CHAR_MIN || c > PROMPT_CHAR_MAX) return;
     if(command_length >= COMMAND_MAX - 1) {
         feedback_beep();
         return;

@@ -103,9 +103,9 @@ capacity, nesting depth, or buffer sizes rather than bypassing the check.
 
 The shipped OS configurations use a 128-byte path capacity; paths must leave
 space for a terminating null byte. A directory PATH entry must also have room
-for an appended slash when it is missing. Command and argument text are copied
-separately into path-sized buffers, so a command line can fit the interactive
-255-character limit yet contain an argument string too long to dispatch.
+for an appended slash when it is missing. Command names and argument strings
+have separate limits, so a command line can fit the interactive 255-character
+limit yet contain an argument string too long to dispatch.
 
 ## Versioning
 

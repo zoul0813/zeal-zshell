@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "builtin.h"
+#include "common.h"
 
 const builtin_t builtins[] = {
 #if CONFIG_BUILTIN_HASH
@@ -46,11 +47,26 @@ const builtin_t builtins[] = {
     {       "",        NULL}
 };
 
-builtin_match_t builtin(char* cmd, char* args, zos_err_t* status)
+builtin_match_t builtin(const char* cmd, const char* text, zos_err_t* status)
 {
     for (uint8_t i = 0; builtins[i].handler != NULL; i++) {
         if (str_cmp(cmd, builtins[i].name) == 0) {
-            *status = builtins[i].handler(args);
+            char args[PATH_MAX];
+            uint16_t length = str_len(text);
+#if CONFIG_BUILTIN_EXEC
+            // exec parses the remainder as a new command line.
+            if (builtins[i].handler == cmd_exec) {
+                *status = ERR_PATH_TOO_LONG;
+                if (length >= sizeof(args))
+                    return BUILTIN_MATCHED;
+                str_cpyn(args, text, length);
+                args[length] = CH_NULL;
+                *status = ERR_SUCCESS;
+            } else
+#endif
+                *status = copy_unquoted(args, text, length, sizeof(args));
+            if (*status == ERR_SUCCESS)
+                *status = builtins[i].handler(args);
             return BUILTIN_MATCHED;
         }
     }

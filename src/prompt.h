@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <zos_errors.h>
 
+#define PROMPT_CHAR_MIN 0x20
+#define PROMPT_CHAR_MAX 0x7E
+
 zos_err_t prompt_init(void);
 void prompt_show(void);
 void prompt_clear(void);

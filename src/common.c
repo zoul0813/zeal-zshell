@@ -76,19 +76,57 @@ void handle_error(zos_err_t err, char *msg, uint8_t fatal) {
   }
 }
 
+static uint8_t is_quote_delimiter(char c, char quote) {
+    return quote ? c == quote : (c == '\'' || c == '"');
+}
+
+const char* find_unquoted(const char* text, char delimiter) {
+    char quote = CH_NULL;
+    while (*text != CH_NULL) {
+        char c = *text;
+        if (!quote && c == delimiter)
+            return text;
+        if (is_quote_delimiter(c, quote))
+            quote = quote ? CH_NULL : c;
+        text++;
+    }
+    return quote ? NULL : text;
+}
+
+zos_err_t copy_unquoted(char* dest, const char* text, uint16_t length, uint16_t capacity) {
+    char quote = CH_NULL;
+    while (length--) {
+        char c = *text++;
+        if (is_quote_delimiter(c, quote)) {
+            quote = quote ? CH_NULL : c;
+        } else {
+            if (capacity <= 1)
+                return ERR_PATH_TOO_LONG;
+            *dest++ = c;
+            capacity--;
+        }
+    }
+    *dest = CH_NULL;
+    return quote ? ERR_INVALID_PARAMETER : ERR_SUCCESS;
+}
+
 void normalize_spaces(char* str) {
     char* read = str;
     char* write = str;
+    char quote = CH_NULL;
 
     while(*read == CH_SPACE) read++;
 
     while(*read != CH_NULL) {
-        if(*read == CH_SPACE) {
+        if(!quote && *read == CH_SPACE) {
             while(*read == CH_SPACE) read++;
             if(*read == CH_NULL) break;
             *write++ = CH_SPACE;
         } else {
-            *write++ = *read++;
+            char c = *read++;
+            if (is_quote_delimiter(c, quote))
+                quote = quote ? CH_NULL : c;
+            *write++ = c;
         }
     }
 
