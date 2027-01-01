@@ -63,14 +63,13 @@ zos_err_t parse_args(char **argv, char *path, batch_options_e *options) {
     }
 
     path_len = str_len(params);
-    if(path_len >= PATH_MAX) {
+    zos_err_t path_err = copy_unquoted(path, params, path_len, PATH_MAX);
+    if(path_err == ERR_PATH_TOO_LONG) {
         put_s("Path too long\n");
-        return ERR_PATH_TOO_LONG;
     }
-
-    str_cpyn(path, params, path_len);
-    path[path_len] = CH_NULL;
-    return ERR_SUCCESS;
+    if(path_err)
+        return path_err;
+    return path[0] ? ERR_SUCCESS : ERR_INVALID_PARAMETER;
 }
 
 int main(int argc, char **argv) {
@@ -181,7 +180,7 @@ int main(int argc, char **argv) {
                 default: {
                     unsigned char c = getch(key);
 #if HISTORY_ENABLED
-                    if(c >= 0x20 && c <= 0x7D) history_reset_navigation();
+                    if(c >= PROMPT_CHAR_MIN && c <= PROMPT_CHAR_MAX) history_reset_navigation();
 #endif
                     prompt_insert(c);
                 } break;

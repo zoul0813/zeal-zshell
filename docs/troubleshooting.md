@@ -14,7 +14,7 @@
 | `which T:/...` fails | `which` only special-cases `./`; inspect with a PATH name or an exact `./` path |
 | `set` rejects an assignment | Use uppercase `PATH`, no spaces around separators, and nonempty entries within configured limits |
 | `cd` reports an error | Supply a directory path and ensure the drive is mounted; failure propagates as an OS error |
-| Arguments change spacing or quotes | ZShell normalizes spaces globally and does not parse quoting; check the external program's argument rules |
+| Arguments change spacing or quotes | Quote text to preserve spaces. For external programs, check how the program parses the quoted argument string |
 
 Most [OS errors](../src/common.c) are printed interactively as
 `ERROR($xx): ERR_NAME`, with the status in hexadecimal. Common statuses include:

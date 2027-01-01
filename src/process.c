@@ -129,57 +129,66 @@ zos_err_t find_exec(unsigned char* name, uint8_t shallow)
     return ERR_NO_SUCH_ENTRY;
 }
 
+static zos_err_t run_external(const char* cmd, const char* text, uint16_t length)
+{
+    char args[PATH_MAX];
+    str_cpyn(args, text, length);
+    args[length] = CH_NULL;
+    const char* argv = args;
+    zos_err_t child_status = ERR_SUCCESS;
+    zos_err_t exec_err = exec(EXEC_PRESERVE_PROGRAM, cmd, &argv, &child_status);
+    zos_err_t keyboard_err = kb_mode_non_block_raw();
+
+    if (exec_err)
+        return return_status(exec_err);
+    if (keyboard_err)
+        return return_status(keyboard_err);
+    return return_status(child_status);
+}
+
 zos_err_t run(const char* arg)
 {
-    zos_err_t err;
+    // Allow the relative-path prefix in addition to the filesystem path.
+    unsigned char cmd[PATH_MAX + 2];
+    const char* separator = find_unquoted(arg, CH_SPACE);
+    if (!separator)
+        return return_status(ERR_INVALID_PARAMETER);
 
-    unsigned char cmd[PATH_MAX];
-    unsigned char args[PATH_MAX];
-    const unsigned char* command_start = (const unsigned char*)arg;
-    const unsigned char* separator;
-    uint16_t command_len;
-    uint16_t args_len;
-    uint16_t l = str_len(arg);
-    args[0] = CH_NULL;
-
-    uint8_t shallow = 0;
-
-    if (l > 2 && arg[0] == '.' && arg[1] == PATH_SEP) {
-        shallow = 1;
-        command_start += 2;
-    } else {
-        if (l > 3 && arg[1] == ':' && arg[2] == PATH_SEP) {
-            shallow = 1;
-        }
-    }
-
-    separator = command_start;
-    while (*separator != CH_NULL && *separator != CH_SPACE)
-        separator++;
-
-    command_len = separator - command_start;
-    if (command_len == 0 || command_len >= PATH_MAX)
+    zos_err_t err = copy_unquoted(cmd, arg, separator - arg, sizeof(cmd));
+    if (err)
+        return return_status(err);
+    if (cmd[0] == CH_NULL)
         return return_status(ERR_PATH_TOO_LONG);
-    str_cpyn(cmd, command_start, command_len);
-    cmd[command_len] = CH_NULL;
 
-    if (*separator == CH_SPACE) {
-        separator++;
-        args_len = str_len(separator);
-        if (args_len >= PATH_MAX)
-            return return_status(ERR_PATH_TOO_LONG);
-        str_cpyn(args, separator, args_len);
-        args[args_len] = CH_NULL;
+    const char* args = separator;
+    while (*args == CH_SPACE)
+        args++;
+    const char* args_end = find_unquoted(args, CH_NULL);
+    if (!args_end)
+        return return_status(ERR_INVALID_PARAMETER);
+
+    uint16_t command_len = str_len(cmd);
+    uint8_t shallow = command_len > 3 && cmd[1] == ':' && cmd[2] == PATH_SEP;
+    if (command_len > 2 && cmd[0] == '.' && cmd[1] == PATH_SEP) {
+        shallow = 1;
+        for (uint16_t i = 0; i <= command_len - 2; i++)
+            cmd[i] = cmd[i + 2];
+        command_len -= 2;
     }
+    if (command_len >= PATH_MAX)
+        return return_status(ERR_PATH_TOO_LONG);
 
     if (!shallow) {
         if (builtin(cmd, args, &err) == BUILTIN_MATCHED)
             return return_status(err);
     }
 
+    if (args_end - args >= PATH_MAX)
+        return return_status(ERR_PATH_TOO_LONG);
+
     err = find_exec(cmd, shallow);
     if (err)
-        goto do_return;
+        return return_status(err);
 
     // Check if file is .zs and use batch_process() instead of exec()
     unsigned char* dot = str_chrr(cmd, '.');
@@ -190,17 +199,5 @@ zos_err_t run(const char* arg)
         return return_status(err);
     }
 
-    unsigned char* argv = args;
-    zos_err_t child_status = ERR_SUCCESS;
-    zos_err_t exec_err = exec(EXEC_PRESERVE_PROGRAM, cmd, &argv, &child_status);
-    zos_err_t keyboard_err = kb_mode_non_block_raw();
-
-    if (exec_err)
-        return return_status(exec_err);
-    if (keyboard_err)
-        return return_status(keyboard_err);
-    return return_status(child_status);
-
-do_return:
-    return return_status(err);
+    return run_external(cmd, args, args_end - args);
 }

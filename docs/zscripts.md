@@ -36,8 +36,8 @@ Use plain text with LF (`\n`) line endings. CRLF is not stripped by the parser;
 a carriage return can become part of a filename or argument. A final newline is
 optional, and an empty file succeeds.
 
-Before interpreting a line, ZShell removes leading/trailing ASCII spaces and
-collapses repeated spaces. Blank lines are ignored. If the first non-space
+Before interpreting a line, ZShell trims outer ASCII spaces and collapses
+repeated spaces outside quotes. Blank lines are ignored. If the first non-space
 character is `;`, the whole line is a comment:
 
 ```text
@@ -46,9 +46,9 @@ cd T:/
 echo Ready
 ```
 
-Semicolons elsewhere do not start comments or separate commands. `#` is the
-status command, not a comment marker. Quote characters have no special meaning
-to the shell, and whitespace normalization also applies inside them.
+Semicolons elsewhere do not start comments or separate commands. Use `#` to
+print the previous status. Scripts use the same [quoting rules as the
+prompt](interactive-shell.md#parsing-and-whitespace).
 
 The raw physical line must fit `COMMAND_MAX - 1` bytes, excluding LF: 255 bytes
 with defaults. The limit is checked before whitespace normalization, even for

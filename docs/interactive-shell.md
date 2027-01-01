@@ -34,22 +34,31 @@ handle commands that wrap across screen lines. Home and End affect the command,
 not the shell session. An empty Enter leaves the previous status unchanged.
 
 The input buffer holds at most `COMMAND_MAX - 1` characters: 255 by default.
-Interactive insertion accepts character codes `0x20` through `0x7D`; other input
+Interactive insertion accepts printable ASCII (`0x20` through `0x7E`); other input
 is ignored. There is no completion, multiline command entry, or shell shortcut
 such as Ctrl-C job control.
 
 ## Parsing and whitespace
 
-Before execution and history storage, leading/trailing ASCII spaces are removed
-and consecutive spaces collapse to one. This applies to the entire command,
-including text inside quote characters. Tabs are not normalized into spaces.
+Before execution and history storage, ZShell trims ASCII spaces at the ends of
+the line and collapses consecutive spaces outside quotes. Spaces inside single
+or double quotes are preserved. Tabs are left as-is.
 
-The first space separates the command name from its argument string. The shell
-does not implement quoting, escaping, wildcard expansion, variable substitution,
-pipes, redirection, `&&`, or multiple commands on one line. An external program
-may implement its own argument rules, but it receives the shell's normalized
-argument text. Quotes typed into `echo "Hello"` are passed to `echo`; they are not
-removed by ZShell.
+The first unquoted space separates the command name from its argument string.
+ZShell removes quotes from the command name and from text passed to built-ins.
+The `exec` built-in parses its arguments as another command line. An unclosed
+quote reports `ERR_INVALID_PARAMETER`.
+
+```text
+cd "MY DEMOS"
+"./MY DEMO.BIN"
+exec './MY DEMO.BIN'
+```
+
+External programs receive a single argument string with quotes preserved, so
+each program controls how it parses quoted arguments. ZShell has no escaping,
+wildcard expansion, variable substitution, pipes, redirection, `&&`, or multiple
+commands on one line.
 
 Built-in names and shell variable names are matched exactly. Use lowercase
 built-in names and uppercase `PATH`. Filesystem name matching is an OS/filesystem

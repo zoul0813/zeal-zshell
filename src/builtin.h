@@ -17,7 +17,7 @@ typedef enum {
 
 extern const builtin_t builtins[];
 
-builtin_match_t builtin(char* cmd, char* args, zos_err_t* status);
+builtin_match_t builtin(const char* cmd, const char* text, zos_err_t* status);
 
 zos_err_t cmd_hash(char* args);
 zos_err_t cmd_cd(char* args);
